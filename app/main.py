@@ -3153,13 +3153,15 @@ _startup_lock = threading.Lock()
 def _do_startup():
     """Run once on first request — works with both gunicorn and python direct."""
     global _started
-    _setup_file_logging(DATA_DIR,
-        max_mb  = CONFIG.get("log_max_mb",  5),
-        backups = CONFIG.get("log_backups", 2))
     with _startup_lock:
         if _started:
             return
         _started = True
+    # fix: set up file logging once, not on every request (it ran before the
+    # _started guard, logging "Log rotation reconfigured" on each request)
+    _setup_file_logging(DATA_DIR,
+        max_mb  = CONFIG.get("log_max_mb",  5),
+        backups = CONFIG.get("log_backups", 2))
     log_act("System", f"{msg('app_start')} — {_CURRENT_VERSION}", "", "info")
     _migrate_encrypt_secrets()  # re-encrypt plaintext keys on Docker update
     if CONFIG.get("setup_complete"):
