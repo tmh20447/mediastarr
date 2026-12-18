@@ -1,7 +1,21 @@
+# Python
 __pycache__/
 *.pyc
+*.pyo
+
+# Runtime data / state (never commit)
 data/
-.env
+/data/
 *.db
 *.db-wal
 *.db-shm
+
+# Secrets & local config (never commit)
+.env
+.env.*
+.secret_key
+config.json
+*.key
+*.pem
+secret.yaml
+k8s/secret.yaml

@@ -23,7 +23,7 @@ VOLUME ["/data"]
 EXPOSE 7979
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:7979/api/state')" || exit 1
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:7979/api/health')" || exit 1
 
 ENV DATA_DIR=/data
 

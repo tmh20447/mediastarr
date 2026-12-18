@@ -2539,6 +2539,16 @@ def api_instances_ping(inst_id:str):
                     "msg":     _safe_ping_msg(_ping_detail)})
 
 # ── Main API ──────────────────────────────────────────────────────────────────
+@app.route("/api/health")
+@app.route("/healthz")
+def api_health():
+    """Unauthenticated liveness probe for Docker/K8s healthchecks.
+    Always returns 200 while the app is serving and exposes no config or
+    secrets. Used instead of /api/state so that enabling MEDIASTARR_PASSWORD
+    (which makes /api/state return 401) does not mark the container unhealthy."""
+    return jsonify({"ok": True, "status": "alive", "version": _CURRENT_VERSION}), 200
+
+
 @app.route("/api/state")
 def api_state():
     # Allow unauthenticated read-only access when public_api_state is enabled

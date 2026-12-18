@@ -2513,6 +2513,24 @@ curl -X POST http://huntarr:9705/api/settings/general   -H "Content-Type: applic
 </div><!-- /layout -->
 
 <script>
+// --- hoisted setup (BASE/CSRF/fetch) — must run before fetchState() [fix: BASE TDZ] ---
+    window._BASE_URL = {{ BASE_URL | tojson }};
+    const BASE = window._BASE_URL || '';
+
+const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
+const nativeFetch = window.fetch.bind(window);
+window.fetch = (resource, options = {}) => {
+  const request = new Request(resource, options);
+  const url = new URL(request.url, window.location.origin);
+  if (url.origin === window.location.origin && ['POST','PATCH','DELETE'].includes(request.method.toUpperCase())) {
+    const headers = new Headers(request.headers);
+    headers.set('X-CSRF-Token', CSRF_TOKEN);
+    return nativeFetch(new Request(request, { headers }));
+  }
+  return nativeFetch(request);
+};
+// --- end hoisted setup ---
+
 // ══════════════════════════════════════════════════════════════════════════════
 // MSLog — Mediastarr Logging System
 // Levels: DEBUG=0  INFO=1  WARN=2  ERROR=3
@@ -4805,6 +4823,7 @@ function selectTimezone(tz) {
   document.getElementById('cfg-timezone-search').value = tz;
   document.getElementById('tz-current-display').textContent = tz;
   hideTzDropdown();
+  _autosaveConfig(); // tz: persist selection (settings autosave; there is no save button)
 }
 
 // Mobile sidebar
@@ -5245,22 +5264,6 @@ document.addEventListener('click', e => {
 setInterval(fetchState, 4000);
 setInterval(() => { if (document.getElementById('page-stats')?.classList.contains('page-visible')) loadStats(); }, 30000);
 </script>
-<script>
-    window._BASE_URL = {{ BASE_URL | tojson }};
-    const BASE = window._BASE_URL || '';
 
-const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
-const nativeFetch = window.fetch.bind(window);
-window.fetch = (resource, options = {}) => {
-  const request = new Request(resource, options);
-  const url = new URL(request.url, window.location.origin);
-  if (url.origin === window.location.origin && ['POST','PATCH','DELETE'].includes(request.method.toUpperCase())) {
-    const headers = new Headers(request.headers);
-    headers.set('X-CSRF-Token', CSRF_TOKEN);
-    return nativeFetch(new Request(request, { headers }));
-  }
-  return nativeFetch(request);
-};
-</script>
 </body>
 </html>
