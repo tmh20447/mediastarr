@@ -1654,8 +1654,16 @@ def hunt_sonarr_instance(inst: dict):
 
     # ── Missing ──
     try:
-        data  = client.get("wanted/missing", params={"pageSize":2000,"sortKey":"airDateUtc","sortDir":"desc"})
-        recs  = data.get("records", [])
+        # fix: page through ALL missing episodes (was first 2000 only -> stuck when all on cooldown)
+        recs = []
+        _pg = 1
+        while True:
+            data = client.get("wanted/missing", params={"page":_pg,"pageSize":1000,"sortKey":"airDateUtc","sortDir":"desc"})
+            _r = (data or {}).get("records", []) or []
+            recs.extend(_r)
+            if not _r or len(recs) >= int((data or {}).get("totalRecords", 0) or 0) or _pg >= 100:
+                break
+            _pg += 1
         random.shuffle(recs)
         # Skip upcoming (not yet aired) episodes
         # Always skip unaired episodes (hardwired)
